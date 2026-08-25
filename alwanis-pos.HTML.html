@@ -1,0 +1,1256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ALWANIS STORE - Complete ERP & POS</title>
+    <style>
+        :root { --primary: #1e293b; --accent: #2563eb; --bg: #f8fafc; --text: #0f172a; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; background: var(--bg); color: var(--text); }
+        header { background: var(--primary); color: white; padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center; }
+        header h2 { margin: 0; letter-spacing: 1px; }
+        nav { background: #334155; padding: 0.5rem 2rem; display: flex; gap: 8px; overflow-x: auto; }
+        nav button { background: transparent; border: none; color: #cbd5e1; padding: 8px 16px; cursor: pointer; border-radius: 4px; font-weight: bold; }
+        nav button.active, nav button:hover { background: var(--accent); color: white; }
+        .container { padding: 20px; max-width: 1280px; margin: 0 auto; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 20px; }
+        .card { background: white; padding: 16px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); border-left: 4px solid var(--accent); }
+        .card h3 { margin: 0 0 5px 0; color: #64748b; font-size: 0.8rem; text-transform: uppercase; }
+        .card .value { font-size: 1.4rem; font-weight: bold; color: var(--primary); }
+        form { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; background: white; padding: 20px; border-radius: 8px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        input, select, button { padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 14px; }
+        form button.btn-submit { background: #16a34a; color: white; border: none; cursor: pointer; font-weight: bold; grid-column: 1 / -1; }
+        form button.btn-submit:hover { background: #15803d; }
+        table { width: 100%; border-collapse: collapse; background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #e2e8f0; font-size: 13px; }
+        th { background: #f1f5f9; color: var(--primary); font-weight: 600; }
+        tr:hover { background: #f8fafc; }
+        .btn-action { padding: 6px 10px; font-size: 12px; border-radius: 4px; cursor: pointer; border: none; margin-right: 3px; font-weight: 600; transition: 0.2s; }
+        .btn-action:hover { opacity: 0.9; }
+        .btn-edit { background: #f59e0b; color: white; }
+        .btn-del { background: #ef4444; color: white; }
+        .btn-print { background: #2563eb; color: white; }
+        .btn-pay { background: #16a34a; color: white; }
+        .btn-view { background: #475569; color: white; }
+        .btn-wa { background: #25D366; color: white; }
+        .btn-return { background: #dc2626; color: white; }
+        .btn-export { background: #8b5cf6; color: white; margin-top: 10px; }
+        .cart-box { background: #f1f5f9; padding: 15px; border-radius: 8px; margin-bottom: 15px; border: 1px solid #cbd5e1; }
+        
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); justify-content: center; align-items: center; z-index: 1000; }
+        .modal-box { background: white; width: 700px; max-height: 85vh; padding: 25px; border-radius: 8px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); overflow-y: auto; }
+        
+        @media print {
+            body * { visibility: hidden; }
+            .modal-box, .modal-box * { visibility: visible; }
+            .modal-box { position: absolute; left: 0; top: 0; width: 100%; }
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body>
+
+<header class="no-print">
+    <h2>🛍️ ALWANIS STORE | Business Dashboard</h2>
+    <span id="current-date"></span>
+</header>
+
+<nav class="no-print">
+    <button class="active" onclick="showTab('dashboard')">Executive Dashboard</button>
+    <button onclick="showTab('inventory')">Stock Management</button>
+    <button onclick="showTab('purchases')">Purchases</button>
+    <button onclick="showTab('sales')">Sales POS (Multi-Item)</button>
+    <button onclick="showTab('customers')">Customer Ledgers</button>
+    <button onclick="showTab('vendors')">Vendor Ledgers</button>
+    <button onclick="showTab('expenses')">Expenses</button>
+</nav>
+
+<div class="container no-print">
+    <div id="dashboard" class="tab-content active">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+            <h3 style="margin:0;">📊 Executive Financial & Complete Reports</h3>
+            <div>
+                <button class="btn-action btn-export" onclick="downloadReport('daily')">📥 Complete Daily CSV</button>
+                <button class="btn-action btn-export" onclick="downloadReport('weekly')">📥 Complete Weekly CSV</button>
+                <button class="btn-action btn-export" onclick="downloadReport('monthly')">📥 Complete Monthly CSV</button>
+            </div>
+        </div>
+        
+        <div class="grid">
+            <div class="card"><h3>Today's Sales</h3><div class="value" id="dash-daily-sale">Rs. 0</div></div>
+            <div class="card"><h3>Weekly Sales (7 Days)</h3><div class="value" id="dash-weekly-sale">Rs. 0</div></div>
+            <div class="card"><h3>Weekly Expenses</h3><div class="value" id="dash-weekly-exp" style="color: #dc2626;">Rs. 0</div></div>
+            <div class="card"><h3>Weekly Net Profit</h3><div class="value" id="dash-weekly-profit">Rs. 0</div></div>
+            <div class="card"><h3>Stock Valuation</h3><div class="value" id="dash-stock-val">Rs. 0</div></div>
+            <div class="card"><h3>Customer Receivables</h3><div class="value" id="dash-total-recv" style="color: #2563eb;">Rs. 0</div></div>
+            <div class="card"><h3>Vendor Payables</h3><div class="value" id="dash-total-pay" style="color: #dc2626;">Rs. 0</div></div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+            <div>
+                <h3>Overall Profit & Loss Summary</h3>
+                <table>
+                    <tr><th>Metric</th><th>Amount</th></tr>
+                    <tr><td>Total Sales Revenue</td><td id="pnl-revenue">Rs. 0</td></tr>
+                    <tr><td>Cost of Goods Sold (COGS)</td><td id="pnl-cogs">Rs. 0</td></tr>
+                    <tr><td><strong>Gross Profit</strong></td><td id="pnl-gross">Rs. 0</td></tr>
+                    <tr><td>Operating Expenses</td><td id="pnl-expenses">Rs. 0</td></tr>
+                    <tr><td><strong>Net Profit</strong></td><td id="pnl-net"><strong>Rs. 0</strong></td></tr>
+                </table>
+            </div>
+            <div>
+                <h3>Inventory & Returns Summary</h3>
+                <table>
+                    <tr><th>Metric</th><th>Value / Count</th></tr>
+                    <tr><td>Total Unique SKUs</td><td id="rpt-total-skus">0</td></tr>
+                    <tr><td>Total Physical Units</td><td id="rpt-total-units">0</td></tr>
+                    <tr><td>Low Stock Alert SKUs (&lt;5 units)</td><td id="rpt-low-stock" style="color: red; font-weight: bold;">0</td></tr>
+                    <tr><td>Total Sales Returns Processed</td><td id="rpt-total-returns">0</td></tr>
+                    <tr><td>Total Purchase Returns Processed</td><td id="rpt-pur-returns">0</td></tr>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="inventory" class="tab-content">
+        <h3>Add / Edit Stock Item</h3>
+        <form id="form-item">
+            <input type="hidden" id="edit-item-sku">
+            <input type="text" id="item-sku" placeholder="SKU / Barcode" required>
+            <input type="text" id="item-name" placeholder="Item Name" required>
+            <input type="number" step="1" id="item-cost" placeholder="Cost Price (PKR)" required>
+            <input type="number" step="1" id="item-price" placeholder="Selling Price (PKR)" required>
+            <input type="number" id="item-qty" placeholder="Current Quantity" value="0" required>
+            <button type="submit" class="btn-submit">Save Item</button>
+        </form>
+        <h3>Stock Registry</h3>
+        <table id="table-inventory">
+            <thead>
+                <tr><th>SKU</th><th>Name</th><th>Cost (PKR)</th><th>Price (PKR)</th><th>Qty</th><th>Status</th><th>Actions</th></tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+
+    <div id="purchases" class="tab-content">
+        <h3>Record / Edit Purchase Order</h3>
+        <form id="form-purchase">
+            <input type="hidden" id="edit-pur-id">
+            <select id="pur-vendor" required><option value="">Select Vendor</option></select>
+            <select id="pur-sku" required><option value="">Select Item SKU</option></select>
+            <input type="number" id="pur-qty" placeholder="Quantity Purchased" required>
+            <input type="number" step="1" id="pur-unit-cost" placeholder="Unit Purchase Cost (PKR)" required>
+            <input type="number" step="1" id="pur-paid" placeholder="Amount Paid Now (PKR)" value="0">
+            <button type="submit" class="btn-submit" id="btn-pur-submit">Log Purchase Order</button>
+        </form>
+        <h3>Purchase History Log</h3>
+        <table id="table-purchases">
+            <thead>
+                <tr><th>PO #</th><th>Date</th><th>Vendor</th><th>SKU</th><th>Qty</th><th>Total Cost</th><th>Paid</th><th>Actions</th></tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+
+    <div id="sales" class="tab-content">
+        <h3 id="sales-form-title">New Sale (Multi-Item Cart)</h3>
+        <input type="hidden" id="edit-sale-id" value="">
+        <div style="background: white; padding: 20px; border-radius: 8px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+            <div style="display: grid; grid-template-columns: 2fr 2fr 1fr; gap: 10px; margin-bottom: 15px;">
+                <select id="pos-sku"><option value="">Select Item to Add</option></select>
+                <input type="number" id="pos-qty" placeholder="Qty" value="1" min="1">
+                <button onclick="addToCart()" style="background: #2563eb; color: white; border: none; cursor: pointer; font-weight: bold;">Add to Cart</button>
+            </div>
+
+            <div class="cart-box">
+                <h4 style="margin-top: 0;">Cart Items</h4>
+                <table id="table-cart">
+                    <thead><tr><th>SKU</th><th>Name</th><th>Qty</th><th>Unit Price</th><th>Subtotal</th><th>Action</th></tr></thead>
+                    <tbody></tbody>
+                </table>
+                <div style="display: flex; justify-content: flex-end; gap: 20px; align-items: center; margin-top: 10px;">
+                    <div><strong>Subtotal: Rs. <span id="cart-subtotal">0</span></strong></div>
+                    <div><strong>Discount: Rs. </strong><input type="number" id="sale-discount" placeholder="0" value="0" min="0" oninput="renderCart()" style="width: 100px; padding: 4px 8px;"></div>
+                    <h3 style="margin: 0; color: var(--accent);">Total Bill: Rs. <span id="cart-total">0</span></h3>
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 10px;">
+                <select id="sale-customer" required><option value="">Select Customer</option></select>
+                <input type="number" step="1" id="sale-paid" placeholder="Amount Paid Now (PKR)" value="0">
+                <button id="btn-checkout-sale" onclick="checkoutSale()" style="background: #16a34a; color: white; border: none; cursor: pointer; font-weight: bold;">Complete Checkout</button>
+            </div>
+            <button id="btn-cancel-edit-sale" onclick="cancelEditSale()" style="display:none; background: #64748b; color: white; border: none; margin-top: 10px; padding: 8px 12px; cursor: pointer; font-weight: bold; width: 100%;">Cancel Edit Mode</button>
+        </div>
+
+        <h3>Sales History Log</h3>
+        <table id="table-sales">
+            <thead>
+                <tr><th>Inv #</th><th>Date</th><th>Customer</th><th>Items</th><th>Discount</th><th>Total Bill</th><th>Paid</th><th>Actions</th></tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+
+    <div id="customers" class="tab-content">
+        <h3>Add / Edit Customer Details</h3>
+        <form id="form-customer">
+            <input type="hidden" id="edit-cust-id">
+            <input type="text" id="cust-name" placeholder="Customer Name" required>
+            <input type="text" id="cust-phone" placeholder="Phone (e.g. 923001234567)" required>
+            <button type="submit" class="btn-submit">Save Customer</button>
+        </form>
+        <h3>Customer Summary Ledgers</h3>
+        <table id="table-customers">
+            <thead>
+                <tr><th>Name</th><th>Phone</th><th>Total Billed</th><th>Total Paid</th><th>Outstanding Debt</th><th>Actions</th></tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+
+    <div id="vendors" class="tab-content">
+        <h3>Add / Edit Vendor Details</h3>
+        <form id="form-vendor">
+            <input type="hidden" id="edit-vend-id">
+            <input type="text" id="vend-name" placeholder="Vendor Company Name" required>
+            <input type="text" id="vend-phone" placeholder="Phone (e.g. 923001234567)" required>
+            <button type="submit" class="btn-submit">Save Vendor</button>
+        </form>
+        <h3>Vendor Summary Ledgers</h3>
+        <table id="table-vendors">
+            <thead>
+                <tr><th>Vendor Name</th><th>Phone</th><th>Total Billed</th><th>Total Paid</th><th>Balance Payable</th><th>Actions</th></tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+
+    <div id="expenses" class="tab-content">
+        <h3>Log Operating Expense</h3>
+        <form id="form-expense">
+            <input type="hidden" id="edit-exp-id">
+            <input type="text" id="exp-title" placeholder="Description (e.g., Shop Rent)" required>
+            <select id="exp-cat" required>
+                <option value="Rent">Rent</option>
+                <option value="Utilities">Utilities</option>
+                <option value="Salaries">Salaries</option>
+                <option value="Marketing">Marketing</option>
+                <option value="Packaging">Packaging</option>
+                <option value="Misc">Miscellaneous</option>
+            </select>
+            <input type="number" step="1" id="exp-amount" placeholder="Amount (PKR)" required>
+            <button type="submit" class="btn-submit">Log Expense</button>
+        </form>
+        <h3>Expense Log</h3>
+        <table id="table-expenses">
+            <thead>
+                <tr><th>Date</th><th>Description</th><th>Category</th><th>Amount</th><th>Actions</th></tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+</div>
+
+<div id="modal" class="modal">
+    <div class="modal-box" id="modal-content"></div>
+</div>
+
+<script>
+// DB INITIALIZATION
+let db;
+let cart = [];
+
+const request = indexedDB.open("AlwanisStoreDB_v2", 1);
+
+request.onupgradeneeded = function(e) {
+    db = e.target.result;
+    db.createObjectStore("items", { keyPath: "sku" });
+    db.createObjectStore("customers", { keyPath: "id", autoIncrement: true });
+    db.createObjectStore("vendors", { keyPath: "id", autoIncrement: true });
+    db.createObjectStore("sales", { keyPath: "id", autoIncrement: true });
+    db.createObjectStore("purchases", { keyPath: "id", autoIncrement: true });
+    db.createObjectStore("expenses", { keyPath: "id", autoIncrement: true });
+    db.createObjectStore("cust_payments", { keyPath: "id", autoIncrement: true });
+    db.createObjectStore("vend_payments", { keyPath: "id", autoIncrement: true });
+    db.createObjectStore("sales_returns", { keyPath: "id", autoIncrement: true });
+    db.createObjectStore("pur_returns", { keyPath: "id", autoIncrement: true });
+};
+
+request.onsuccess = function(e) {
+    db = e.target.result;
+    document.getElementById('current-date').innerText = new Date().toLocaleDateString();
+    refreshAllData();
+};
+
+function tx(storeName, mode = "readonly") {
+    return db.transaction(storeName, mode).objectStore(storeName);
+}
+
+function showTab(tabId) {
+    document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('nav button').forEach(el => el.classList.remove('active'));
+    document.getElementById(tabId).classList.add('active');
+    event.target.classList.add('active');
+    refreshAllData();
+}
+
+function refreshAllData() {
+    loadInventory();
+    loadCustomers();
+    loadVendors();
+    loadSales();
+    loadPurchases();
+    loadExpenses();
+    calculateDashboard();
+}
+
+// INVENTORY MODULE
+document.getElementById('form-item').onsubmit = function(e) {
+    e.preventDefault();
+    const item = {
+        sku: document.getElementById('item-sku').value,
+        name: document.getElementById('item-name').value,
+        cost: parseFloat(document.getElementById('item-cost').value),
+        price: parseFloat(document.getElementById('item-price').value),
+        qty: parseInt(document.getElementById('item-qty').value) || 0
+    };
+    tx("items", "readwrite").put(item).onsuccess = () => {
+        this.reset();
+        document.getElementById('edit-item-sku').value = '';
+        refreshAllData();
+    };
+};
+
+function loadInventory() {
+    const tbody = document.querySelector('#table-inventory tbody');
+    const posSelect = document.getElementById('pos-sku');
+    const purSelect = document.getElementById('pur-sku');
+    tbody.innerHTML = '';
+    posSelect.innerHTML = '<option value="">Select Item to Add</option>';
+    purSelect.innerHTML = '<option value="">Select Item SKU</option>';
+
+    tx("items").getAll().onsuccess = function(e) {
+        e.target.result.forEach(item => {
+            const status = item.qty < 5 ? '<span style="color:red;font-weight:bold;">Low Stock</span>' : '<span style="color:green;font-weight:bold;">In Stock</span>';
+            tbody.innerHTML += `<tr>
+                <td>${item.sku}</td><td>${item.name}</td>
+                <td>Rs. ${item.cost.toLocaleString()}</td><td>Rs. ${item.price.toLocaleString()}</td>
+                <td><strong>${item.qty}</strong></td><td>${status}</td>
+                <td>
+                    <button onclick="editItem('${item.sku}')" class="btn-action btn-edit">Edit</button>
+                    <button onclick="deleteRecord('items', '${item.sku}')" class="btn-action btn-del">Del</button>
+                </td>
+            </tr>`;
+            posSelect.innerHTML += `<option value="${item.sku}">${item.name} (Stock: ${item.qty}) - Rs.${item.price}</option>`;
+            purSelect.innerHTML += `<option value="${item.sku}">${item.name}</option>`;
+        });
+    };
+}
+
+function editItem(sku) {
+    tx("items").get(sku).onsuccess = (e) => {
+        const item = e.target.result;
+        document.getElementById('item-sku').value = item.sku;
+        document.getElementById('item-name').value = item.name;
+        document.getElementById('item-cost').value = item.cost;
+        document.getElementById('item-price').value = item.price;
+        document.getElementById('item-qty').value = item.qty;
+    };
+}
+
+// PURCHASES MODULE
+document.getElementById('form-purchase').onsubmit = function(e) {
+    e.preventDefault();
+    const id = document.getElementById('edit-pur-id').value;
+    const sku = document.getElementById('pur-sku').value;
+    const qty = parseInt(document.getElementById('pur-qty').value);
+    const unitCost = parseFloat(document.getElementById('pur-unit-cost').value);
+    const vendorId = parseInt(document.getElementById('pur-vendor').value);
+    const paid = parseFloat(document.getElementById('pur-paid').value) || 0;
+
+    tx("items").get(sku).onsuccess = (e) => {
+        const item = e.target.result;
+        if (!item) return;
+
+        if (id) {
+            tx("purchases").get(parseInt(id)).onsuccess = (pe) => {
+                const oldPur = pe.target.result;
+                item.qty = item.qty - oldPur.qty + qty;
+                item.cost = unitCost;
+                tx("items", "readwrite").put(item);
+                savePurchase({ id: parseInt(id), date: oldPur.date, vendorId, sku, qty, unitCost, paid });
+            };
+        } else {
+            item.qty += qty;
+            item.cost = unitCost;
+            tx("items", "readwrite").put(item);
+            savePurchase({ date: new Date().toISOString(), vendorId, sku, qty, unitCost, paid });
+        }
+    };
+};
+
+function savePurchase(pur) {
+    tx("purchases", "readwrite").put(pur).onsuccess = () => {
+        document.getElementById('form-purchase').reset();
+        document.getElementById('edit-pur-id').value = '';
+        document.getElementById('btn-pur-submit').innerText = 'Log Purchase Order';
+        refreshAllData();
+    };
+}
+
+function loadPurchases() {
+    tx("purchases").getAll().onsuccess = (e) => {
+        const tbody = document.querySelector('#table-purchases tbody');
+        tbody.innerHTML = '';
+        e.target.result.reverse().forEach(p => {
+            const total = p.qty * p.unitCost;
+            tbody.innerHTML += `<tr>
+                <td>#${p.id}</td><td>${new Date(p.date).toLocaleDateString()}</td>
+                <td>Vendor ID: ${p.vendorId}</td><td>${p.sku}</td><td>${p.qty}</td>
+                <td>Rs. ${total.toLocaleString()}</td><td>Rs. ${p.paid.toLocaleString()}</td>
+                <td>
+                    <button onclick="editPurchase(${p.id})" class="btn-action btn-edit">Edit</button>
+                    <button onclick="sendPurchaseWhatsApp(${p.id})" class="btn-action btn-wa">WA Bill</button>
+                    <button onclick="processPurchaseReturn(${p.id})" class="btn-action btn-return">Return</button>
+                    <button onclick="deleteRecord('purchases', ${p.id})" class="btn-action btn-del">Del</button>
+                </td>
+            </tr>`;
+        });
+    };
+}
+
+function editPurchase(id) {
+    tx("purchases").get(id).onsuccess = (e) => {
+        const p = e.target.result;
+        document.getElementById('edit-pur-id').value = p.id;
+        document.getElementById('pur-vendor').value = p.vendorId;
+        document.getElementById('pur-sku').value = p.sku;
+        document.getElementById('pur-qty').value = p.qty;
+        document.getElementById('pur-unit-cost').value = p.unitCost;
+        document.getElementById('pur-paid').value = p.paid;
+        document.getElementById('btn-pur-submit').innerText = 'Update Purchase Order';
+    };
+}
+
+function processPurchaseReturn(purId) {
+    tx("purchases").get(purId).onsuccess = (e) => {
+        const pur = e.target.result;
+        const returnQty = parseInt(prompt(`Enter Quantity to Return to Vendor for SKU (${pur.sku}) - Max ${pur.qty}:`));
+        if (!returnQty || returnQty <= 0 || returnQty > pur.qty) {
+            alert("Invalid return quantity!");
+            return;
+        }
+
+        tx("items").get(pur.sku).onsuccess = (ie) => {
+            const item = ie.target.result;
+            if (item) {
+                if (item.qty < returnQty) {
+                    alert("Not enough stock available to fulfill supplier return!");
+                    return;
+                }
+                item.qty -= returnQty;
+                tx("items", "readwrite").put(item);
+            }
+
+            const returnRecord = {
+                purchaseId: purId, vendorId: pur.vendorId, sku: pur.sku,
+                qty: returnQty, unitCost: pur.unitCost, date: new Date().toISOString()
+            };
+
+            tx("pur_returns", "readwrite").add(returnRecord).onsuccess = () => {
+                alert("Purchase Return Processed Successfully & Stock Deducted!");
+                refreshAllData();
+            };
+        };
+    };
+}
+
+function sendPurchaseWhatsApp(purId) {
+    tx("purchases").get(purId).onsuccess = (e) => {
+        const pur = e.target.result;
+        tx("vendors").get(pur.vendorId).onsuccess = (ve) => {
+            const vend = ve.target.result;
+            const total = pur.qty * pur.unitCost;
+            const text = `*ALWANIS STORE - PURCHASE RECEIPT*\nPO ID: #${pur.id}\nVendor: ${vend ? vend.name : "Supplier"}\nSKU: ${pur.sku} x ${pur.qty}\nTotal Cost: Rs. ${total}\nPaid: Rs. ${pur.paid}\nBalance Payable: Rs. ${total - pur.paid}\nRecorded on: ${new Date(pur.date).toLocaleDateString()}`;
+            const cleanPhone = vend ? vend.phone.replace(/[^0-9]/g, '') : '';
+            window.open(`https://wa.me/${cleanPhone}?text=${encodeURIComponent(text)}`, '_blank');
+        };
+    };
+}
+
+// MULTI-ITEM POS SALES SYSTEM (WITH DISCOUNT AND EDIT SALES)
+function addToCart() {
+    const sku = document.getElementById('pos-sku').value;
+    const qty = parseInt(document.getElementById('pos-qty').value);
+    if (!sku || !qty || qty <= 0) return alert("Select item and enter valid quantity.");
+
+    tx("items").get(sku).onsuccess = (e) => {
+        const item = e.target.result;
+        if (!item) return alert("Item not found!");
+
+        const existing = cart.find(c => c.sku === sku);
+        const cartQty = existing ? existing.qty : 0;
+        
+        // Stock Check
+        if (item.qty < (cartQty + qty)) return alert("Insufficient Stock Available!");
+
+        if (existing) {
+            existing.qty += qty;
+        } else {
+            cart.push({ sku: item.sku, name: item.name, qty: qty, unitPrice: item.price, unitCost: item.cost });
+        }
+        renderCart();
+    };
+}
+
+function renderCart() {
+    const tbody = document.querySelector('#table-cart tbody');
+    tbody.innerHTML = '';
+    let subtotal = 0;
+    cart.forEach((c, idx) => {
+        const lineTotal = c.qty * c.unitPrice;
+        subtotal += lineTotal;
+        tbody.innerHTML += `<tr>
+            <td>${c.sku}</td><td>${c.name}</td><td>${c.qty}</td>
+            <td>Rs. ${c.unitPrice}</td><td>Rs. ${lineTotal.toLocaleString()}</td>
+            <td><button onclick="removeFromCart(${idx})" class="btn-action btn-del">Remove</button></td>
+        </tr>`;
+    });
+
+    const discount = parseFloat(document.getElementById('sale-discount').value) || 0;
+    const grandTotal = Math.max(0, subtotal - discount);
+
+    document.getElementById('cart-subtotal').innerText = subtotal.toLocaleString();
+    document.getElementById('cart-total').innerText = grandTotal.toLocaleString();
+}
+
+function removeFromCart(index) {
+    cart.splice(index, 1);
+    renderCart();
+}
+
+function checkoutSale() {
+    const editId = document.getElementById('edit-sale-id').value;
+    const customerId = parseInt(document.getElementById('sale-customer').value);
+    const paid = parseFloat(document.getElementById('sale-paid').value) || 0;
+    const discount = parseFloat(document.getElementById('sale-discount').value) || 0;
+
+    if (!customerId) return alert("Please select a customer.");
+    if (cart.length === 0) return alert("Cart is empty.");
+
+    const subtotal = cart.reduce((acc, c) => acc + (c.qty * c.unitPrice), 0);
+    const grandTotal = Math.max(0, subtotal - discount);
+
+    tx("items").getAll().onsuccess = (e) => {
+        const items = e.target.result;
+
+        if (editId) {
+            // EDIT SALE LOGIC
+            tx("sales").get(parseInt(editId)).onsuccess = (se) => {
+                const oldSale = se.target.result;
+
+                // Restock old sale items first
+                if (oldSale.items) {
+                    oldSale.items.forEach(oldItem => {
+                        let it = items.find(i => i.sku === oldItem.sku);
+                        if (it) it.qty += oldItem.qty;
+                    });
+                } else if (oldSale.sku) {
+                    let it = items.find(i => i.sku === oldSale.sku);
+                    if (it) it.qty += oldSale.qty;
+                }
+
+                // Verify stock for new cart items
+                for (let c of cart) {
+                    let item = items.find(i => i.sku === c.sku);
+                    if (!item || item.qty < c.qty) {
+                        alert(`Stock shortage for SKU: ${c.sku}`);
+                        return;
+                    }
+                    item.qty -= c.qty;
+                }
+
+                // Update stock in DB
+                items.forEach(i => tx("items", "readwrite").put(i));
+
+                // Update sale record
+                const updatedSale = {
+                    id: parseInt(editId),
+                    date: oldSale.date,
+                    customerId: customerId,
+                    items: cart,
+                    discount: discount,
+                    totalBill: grandTotal,
+                    paid: paid
+                };
+
+                tx("sales", "readwrite").put(updatedSale).onsuccess = () => {
+                    alert("Sale Invoice Updated Successfully!");
+                    cancelEditSale();
+                    refreshAllData();
+                };
+            };
+        } else {
+            // NEW SALE LOGIC
+            for (let c of cart) {
+                let item = items.find(i => i.sku === c.sku);
+                if (!item || item.qty < c.qty) {
+                    alert(`Stock shortage for SKU: ${c.sku}`);
+                    return;
+                }
+                item.qty -= c.qty;
+                tx("items", "readwrite").put(item);
+            }
+
+            const sale = {
+                date: new Date().toISOString(),
+                customerId: customerId,
+                items: cart,
+                discount: discount,
+                totalBill: grandTotal,
+                paid: paid
+            };
+
+            tx("sales", "readwrite").add(sale).onsuccess = () => {
+                cart = [];
+                document.getElementById('sale-discount').value = '0';
+                document.getElementById('sale-paid').value = '0';
+                renderCart();
+                refreshAllData();
+                alert("Sale Completed Successfully!");
+            };
+        }
+    };
+}
+
+function editSale(saleId) {
+    tx("sales").get(saleId).onsuccess = (e) => {
+        const s = e.target.result;
+        document.getElementById('edit-sale-id').value = s.id;
+        document.getElementById('sale-customer').value = s.customerId;
+        document.getElementById('sale-paid').value = s.paid;
+        document.getElementById('sale-discount').value = s.discount || 0;
+
+        if (s.items) {
+            cart = JSON.parse(JSON.stringify(s.items));
+        } else {
+            cart = [{ sku: s.sku, name: s.sku, qty: s.qty, unitPrice: s.unitPrice, unitCost: s.unitCost || 0 }];
+        }
+
+        renderCart();
+
+        document.getElementById('sales-form-title').innerText = `Editing Sale Invoice #${s.id}`;
+        document.getElementById('btn-checkout-sale').innerText = 'Update Sale Invoice';
+        document.getElementById('btn-cancel-edit-sale').style.display = 'block';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+}
+
+function cancelEditSale() {
+    document.getElementById('edit-sale-id').value = '';
+    document.getElementById('sales-form-title').innerText = 'New Sale (Multi-Item Cart)';
+    document.getElementById('btn-checkout-sale').innerText = 'Complete Checkout';
+    document.getElementById('btn-cancel-edit-sale').style.display = 'none';
+    document.getElementById('sale-discount').value = '0';
+    document.getElementById('sale-paid').value = '0';
+    cart = [];
+    renderCart();
+}
+
+function loadSales() {
+    tx("sales").getAll().onsuccess = (e) => {
+        const tbody = document.querySelector('#table-sales tbody');
+        tbody.innerHTML = '';
+        e.target.result.reverse().forEach(s => {
+            const itemsSummary = s.items ? s.items.map(i => `${i.sku} (x${i.qty})`).join(', ') : `${s.sku} (x${s.qty})`;
+            const total = s.totalBill || (s.qty * s.unitPrice);
+            const discount = s.discount || 0;
+            tbody.innerHTML += `<tr>
+                <td>#${s.id}</td><td>${new Date(s.date).toLocaleDateString()}</td>
+                <td>ID: ${s.customerId}</td><td>${itemsSummary}</td>
+                <td>Rs. ${discount.toLocaleString()}</td>
+                <td>Rs. ${total.toLocaleString()}</td><td>Rs. ${s.paid.toLocaleString()}</td>
+                <td>
+                    <button onclick="editSale(${s.id})" class="btn-action btn-edit">Edit</button>
+                    <button onclick="generateInvoice(${s.id})" class="btn-action btn-print">Bill</button>
+                    <button onclick="sendInvoiceWhatsApp(${s.id})" class="btn-action btn-wa">WA Bill</button>
+                    <button onclick="deleteRecord('sales', ${s.id})" class="btn-action btn-del">Del</button>
+                </td>
+            </tr>`;
+        });
+    };
+}
+
+function generateInvoice(saleId) {
+    tx("sales").get(saleId).onsuccess = (e) => {
+        const sale = e.target.result;
+        tx("customers").get(sale.customerId).onsuccess = (ce) => {
+            const cust = ce.target.result;
+            const total = sale.totalBill || (sale.qty * sale.unitPrice);
+            const discount = sale.discount || 0;
+            let itemRows = '';
+
+            if (sale.items) {
+                sale.items.forEach(i => {
+                    itemRows += `<tr><td>${i.name} (${i.sku})</td><td>${i.qty}</td><td>Rs. ${i.unitPrice}</td><td>Rs. ${(i.qty * i.unitPrice).toLocaleString()}</td></tr>`;
+                });
+            } else {
+                itemRows = `<tr><td>${sale.sku}</td><td>${sale.qty}</td><td>Rs. ${sale.unitPrice}</td><td>Rs. ${total.toLocaleString()}</td></tr>`;
+            }
+
+            const html = `
+                <h2 style="text-align:center;margin:0;">ALWANIS STORE - INVOICE</h2>
+                <p style="text-align:center;">Date: ${new Date(sale.date).toLocaleString()}</p>
+                <hr>
+                <p><strong>Invoice ID:</strong> #${sale.id}</p>
+                <p><strong>Customer:</strong> ${cust ? cust.name : "Walk-in"} (${cust ? cust.phone : ""})</p>
+                <hr>
+                <table>
+                    <thead><tr><th>Item</th><th>Qty</th><th>Price</th><th>Subtotal</th></tr></thead>
+                    <tbody>${itemRows}</tbody>
+                </table>
+                <hr>
+                <p><strong>Discount Given:</strong> Rs. ${discount.toLocaleString()}</p>
+                <p><strong>Total Bill Amount:</strong> Rs. ${total.toLocaleString()}</p>
+                <p><strong>Amount Paid Today:</strong> Rs. ${sale.paid.toLocaleString()}</p>
+                <p><strong>Outstanding Balance:</strong> Rs. ${(total - sale.paid).toLocaleString()}</p>
+                <div class="no-print" style="text-align:right;">
+                    <button onclick="sendInvoiceWhatsApp(${sale.id})" class="btn-action btn-wa">Send via WhatsApp</button>
+                    <button onclick="window.print()" class="btn-action btn-print">Print Invoice</button>
+                    <button onclick="closeModal()" class="btn-action btn-del">Close</button>
+                </div>`;
+            openModal(html);
+        };
+    };
+}
+
+function sendInvoiceWhatsApp(saleId) {
+    tx("sales").get(saleId).onsuccess = (e) => {
+        const sale = e.target.result;
+        tx("customers").get(sale.customerId).onsuccess = (ce) => {
+            const cust = ce.target.result;
+            const total = sale.totalBill || (sale.qty * sale.unitPrice);
+            const discount = sale.discount || 0;
+            const itemsSummary = sale.items ? sale.items.map(i => `${i.name} (x${i.qty})`).join(', ') : `${sale.sku} (x${sale.qty})`;
+            const text = `*ALWANIS STORE - INVOICE*\nInvoice ID: #${sale.id}\nCustomer: ${cust ? cust.name : "Valued Customer"}\nItems: ${itemsSummary}\nDiscount: Rs. ${discount}\nTotal Bill: Rs. ${total}\nPaid: Rs. ${sale.paid}\nBalance Due: Rs. ${total - sale.paid}\nThank you for shopping at Alwanis Store!`;
+            
+            const cleanPhone = cust ? cust.phone.replace(/[^0-9]/g, '') : '';
+            window.open(`https://wa.me/${cleanPhone}?text=${encodeURIComponent(text)}`, '_blank');
+        };
+    };
+}
+
+// CUSTOMERS & VENDORS LEDGERS
+document.getElementById('form-customer').onsubmit = function(e) {
+    e.preventDefault();
+    const id = document.getElementById('edit-cust-id').value;
+    const cust = { name: document.getElementById('cust-name').value, phone: document.getElementById('cust-phone').value };
+    if (id) cust.id = parseInt(id);
+
+    tx("customers", "readwrite").put(cust).onsuccess = () => {
+        this.reset();
+        document.getElementById('edit-cust-id').value = '';
+        refreshAllData();
+    };
+};
+
+function loadCustomers() {
+    const select = document.getElementById('sale-customer');
+    select.innerHTML = '<option value="">Select Customer</option>';
+    tx("customers").getAll().onsuccess = (e) => {
+        const customers = e.target.result;
+        tx("sales").getAll().onsuccess = (se) => {
+            const sales = se.target.result;
+            tx("cust_payments").getAll().onsuccess = (cpe) => {
+                const payments = cpe.target.result;
+                tx("sales_returns").getAll().onsuccess = (re) => {
+                    const returns = re.target.result;
+                    const tbody = document.querySelector('#table-customers tbody');
+                    tbody.innerHTML = '';
+                    
+                    customers.forEach(c => {
+                        select.innerHTML += `<option value="${c.id}">${c.name}</option>`;
+                        const cSales = sales.filter(s => s.customerId == c.id);
+                        const cPayments = payments.filter(p => p.customerId == c.id);
+                        const cReturns = returns.filter(r => r.customerId == c.id);
+                        
+                        const totalBilled = cSales.reduce((acc, s) => acc + (s.totalBill || (s.qty * s.unitPrice)), 0);
+                        const paidAtSale = cSales.reduce((acc, s) => acc + s.paid, 0);
+                        const directPaid = cPayments.reduce((acc, p) => acc + p.amount, 0);
+                        const totalReturned = cReturns.reduce((acc, r) => acc + (r.qty * r.unitPrice), 0);
+
+                        const totalPaid = paidAtSale + directPaid;
+                        const debt = totalBilled - totalPaid - totalReturned;
+
+                        tbody.innerHTML += `<tr>
+                            <td>${c.name}</td><td>${c.phone}</td>
+                            <td>Rs. ${totalBilled.toLocaleString()}</td><td>Rs. ${totalPaid.toLocaleString()}</td>
+                            <td style="color: ${debt > 0 ? 'red' : 'green'}; font-weight: bold;">Rs. ${debt.toLocaleString()}</td>
+                            <td>
+                                <button onclick="viewCustomerLedger(${c.id})" class="btn-action btn-view">Ledger</button>
+                                <button onclick="sendLedgerWhatsApp(${c.id})" class="btn-action btn-wa">WA Ledger</button>
+                                <button onclick="receiveCustomerPayment(${c.id})" class="btn-action btn-pay">Receive Rs</button>
+                                <button onclick="editCustomer(${c.id})" class="btn-action btn-edit">Edit</button>
+                                <button onclick="deleteRecord('customers', ${c.id})" class="btn-action btn-del">Del</button>
+                            </td>
+                        </tr>`;
+                    });
+                };
+            };
+        };
+    };
+}
+
+function receiveCustomerPayment(custId) {
+    const amount = parseFloat(prompt("Enter Received Payment Amount (PKR):"));
+    if (!amount || amount <= 0) return;
+    const note = prompt("Payment Details (e.g. Cash, Bank):") || "Direct Payment";
+    tx("cust_payments", "readwrite").add({ customerId: custId, amount: amount, note: note, date: new Date().toISOString() }).onsuccess = () => refreshAllData();
+}
+
+function viewCustomerLedger(custId) {
+    tx("customers").get(custId).onsuccess = (e) => {
+        const cust = e.target.result;
+        tx("sales").getAll().onsuccess = (se) => {
+            const sales = se.target.result.filter(s => s.customerId == custId);
+            tx("cust_payments").getAll().onsuccess = (cpe) => {
+                const payments = cpe.target.result.filter(p => p.customerId == custId);
+                tx("sales_returns").getAll().onsuccess = (re) => {
+                    const returns = re.target.result.filter(r => r.customerId == custId);
+
+                    let ledgerEntries = [];
+                    sales.forEach(s => { ledgerEntries.push({ date: s.date, desc: `Invoice #${s.id}`, debit: s.totalBill || (s.qty * s.unitPrice), credit: s.paid }); });
+                    payments.forEach(p => { ledgerEntries.push({ date: p.date, desc: `Payment Recd: ${p.note}`, debit: 0, credit: p.amount }); });
+                    returns.forEach(r => { ledgerEntries.push({ date: r.date, desc: `Returned SKU: ${r.sku} (x${r.qty})`, debit: 0, credit: r.qty * r.unitPrice }); });
+
+                    ledgerEntries.sort((a,b) => new Date(a.date) - new Date(b.date));
+
+                    let balance = 0;
+                    let rowsHtml = ledgerEntries.map(l => {
+                        balance += (l.debit - l.credit);
+                        return `<tr><td>${new Date(l.date).toLocaleDateString()}</td><td>${l.desc}</td><td>Rs. ${l.debit.toLocaleString()}</td><td>Rs. ${l.credit.toLocaleString()}</td><td style="font-weight:bold;">Rs. ${balance.toLocaleString()}</td></tr>`;
+                    }).join('');
+
+                    const html = `
+                        <h2 style="text-align:center;">ALWANIS STORE - Customer Statement</h2>
+                        <p><strong>Customer:</strong> ${cust.name} | <strong>Phone:</strong> ${cust.phone}</p>
+                        <hr>
+                        <table><thead><tr><th>Date</th><th>Transaction Details</th><th>Billed (Debit)</th><th>Paid/Credited</th><th>Running Balance</th></tr></thead><tbody>${rowsHtml}</tbody></table>
+                        <h3>Outstanding Debt Balance: Rs. ${balance.toLocaleString()}</h3>
+                        <div class="no-print" style="text-align:right;">
+                            <button onclick="sendLedgerWhatsApp(${cust.id})" class="btn-action btn-wa">Send via WhatsApp</button>
+                            <button onclick="window.print()" class="btn-action btn-print">Print Statement</button>
+                            <button onclick="closeModal()" class="btn-action btn-del">Close</button>
+                        </div>`;
+                    openModal(html);
+                };
+            };
+        };
+    };
+}
+
+function sendLedgerWhatsApp(custId) {
+    tx("customers").get(custId).onsuccess = (e) => {
+        const cust = e.target.result;
+        tx("sales").getAll().onsuccess = (se) => {
+            const sales = se.target.result.filter(s => s.customerId == custId);
+            tx("cust_payments").getAll().onsuccess = (cpe) => {
+                const payments = cpe.target.result.filter(p => p.customerId == custId);
+                tx("sales_returns").getAll().onsuccess = (re) => {
+                    const returns = re.target.result.filter(r => r.customerId == custId);
+
+                    const totalBilled = sales.reduce((a,s) => a + (s.totalBill || (s.qty * s.unitPrice)), 0);
+                    const paidAtSale = sales.reduce((a,s) => a + s.paid, 0);
+                    const directPaid = payments.reduce((a,p) => a + p.amount, 0);
+                    const totalReturned = returns.reduce((a,r) => a + (r.qty * r.unitPrice), 0);
+                    const debt = totalBilled - (paidAtSale + directPaid) - totalReturned;
+
+                    const text = `*ALWANIS STORE - Customer Ledger Statement*\nCustomer: ${cust.name}\nTotal Billed: Rs. ${totalBilled}\nTotal Paid: Rs. ${paidAtSale + directPaid}\nReturns Credit: Rs. ${totalReturned}\n*Outstanding Balance: Rs. ${debt}*\nThank you for choosing Alwanis Store!`;
+                    const cleanPhone = cust.phone.replace(/[^0-9]/g, '');
+                    window.open(`https://wa.me/${cleanPhone}?text=${encodeURIComponent(text)}`, '_blank');
+                };
+            };
+        };
+    };
+}
+
+function editCustomer(id) {
+    tx("customers").get(id).onsuccess = (e) => {
+        const c = e.target.result;
+        document.getElementById('edit-cust-id').value = c.id;
+        document.getElementById('cust-name').value = c.name;
+        document.getElementById('cust-phone').value = c.phone;
+    };
+}
+
+// VENDORS MODULE
+document.getElementById('form-vendor').onsubmit = function(e) {
+    e.preventDefault();
+    const id = document.getElementById('edit-vend-id').value;
+    const vend = { name: document.getElementById('vend-name').value, phone: document.getElementById('vend-phone').value };
+    if (id) vend.id = parseInt(id);
+
+    tx("vendors", "readwrite").put(vend).onsuccess = () => {
+        this.reset();
+        document.getElementById('edit-vend-id').value = '';
+        refreshAllData();
+    };
+};
+
+function loadVendors() {
+    const select = document.getElementById('pur-vendor');
+    select.innerHTML = '<option value="">Select Vendor</option>';
+    tx("vendors").getAll().onsuccess = (e) => {
+        const vendors = e.target.result;
+        tx("purchases").getAll().onsuccess = (pe) => {
+            const purchases = pe.target.result;
+            tx("vend_payments").getAll().onsuccess = (vpe) => {
+                const payments = vpe.target.result;
+                tx("pur_returns").getAll().onsuccess = (pre) => {
+                    const returns = pre.target.result;
+                    const tbody = document.querySelector('#table-vendors tbody');
+                    tbody.innerHTML = '';
+
+                    vendors.forEach(v => {
+                        select.innerHTML += `<option value="${v.id}">${v.name}</option>`;
+                        const vPurchases = purchases.filter(p => p.vendorId == v.id);
+                        const vPayments = payments.filter(p => p.vendorId == v.id);
+                        const vReturns = returns.filter(r => r.vendorId == v.id);
+
+                        const totalBilled = vPurchases.reduce((acc, p) => acc + (p.qty * p.unitCost), 0);
+                        const paidAtPurchase = vPurchases.reduce((acc, p) => acc + p.paid, 0);
+                        const directPaid = vPayments.reduce((acc, p) => acc + p.amount, 0);
+                        const totalReturned = vReturns.reduce((acc, r) => acc + (r.qty * r.unitCost), 0);
+                        const totalPaid = paidAtPurchase + directPaid;
+                        const payable = totalBilled - totalPaid - totalReturned;
+
+                        tbody.innerHTML += `<tr>
+                            <td>${v.name}</td><td>${v.phone}</td>
+                            <td>Rs. ${totalBilled.toLocaleString()}</td><td>Rs. ${totalPaid.toLocaleString()}</td>
+                            <td style="color: ${payable > 0 ? 'red' : 'green'}; font-weight: bold;">Rs. ${payable.toLocaleString()}</td>
+                            <td>
+                                <button onclick="viewVendorLedger(${v.id})" class="btn-action btn-view">Ledger</button>
+                                <button onclick="sendVendorLedgerWhatsApp(${v.id})" class="btn-action btn-wa">WA Ledger</button>
+                                <button onclick="payVendor(${v.id})" class="btn-action btn-pay">Pay Rs</button>
+                                <button onclick="editVendor(${v.id})" class="btn-action btn-edit">Edit</button>
+                                <button onclick="deleteRecord('vendors', ${v.id})" class="btn-action btn-del">Del</button>
+                            </td>
+                        </tr>`;
+                    });
+                };
+            };
+        };
+    };
+}
+
+function payVendor(vendId) {
+    const amount = parseFloat(prompt("Enter Payment Amount Paid to Vendor (PKR):"));
+    if (!amount || amount <= 0) return;
+    const note = prompt("Enter payment ref details:") || "Direct Supplier Payment";
+    tx("vend_payments", "readwrite").add({ vendorId: vendId, amount: amount, note: note, date: new Date().toISOString() }).onsuccess = () => refreshAllData();
+}
+
+function viewVendorLedger(vendId) {
+    tx("vendors").get(vendId).onsuccess = (e) => {
+        const vend = e.target.result;
+        tx("purchases").getAll().onsuccess = (pe) => {
+            const purchases = pe.target.result.filter(p => p.vendorId == vendId);
+            tx("vend_payments").getAll().onsuccess = (vpe) => {
+                const payments = vpe.target.result.filter(p => p.vendorId == vendId);
+                tx("pur_returns").getAll().onsuccess = (pre) => {
+                    const returns = pre.target.result.filter(r => r.vendorId == vendId);
+
+                    let ledgerEntries = [];
+                    purchases.forEach(p => { ledgerEntries.push({ date: p.date, desc: `PO #${p.id} (${p.sku} x ${p.qty})`, credit: p.qty * p.unitCost, debit: p.paid }); });
+                    payments.forEach(p => { ledgerEntries.push({ date: p.date, desc: `Payment Out: ${p.note}`, credit: 0, debit: p.amount }); });
+                    returns.forEach(r => { ledgerEntries.push({ date: r.date, desc: `Returned SKU to Supplier: ${r.sku} (x${r.qty})`, credit: 0, debit: r.qty * r.unitCost }); });
+
+                    ledgerEntries.sort((a,b) => new Date(a.date) - new Date(b.date));
+
+                    let balance = 0;
+                    let rowsHtml = ledgerEntries.map(l => {
+                        balance += (l.credit - l.debit);
+                        return `<tr><td>${new Date(l.date).toLocaleDateString()}</td><td>${l.desc}</td><td>Rs. ${l.credit.toLocaleString()}</td><td>Rs. ${l.debit.toLocaleString()}</td><td style="font-weight:bold;">Rs. ${balance.toLocaleString()}</td></tr>`;
+                    }).join('');
+
+                    const html = `
+                        <h2 style="text-align:center;">ALWANIS STORE - Vendor Account Statement</h2>
+                        <p><strong>Vendor:</strong> ${vend.name} | <strong>Phone:</strong> ${vend.phone}</p>
+                        <hr>
+                        <table><thead><tr><th>Date</th><th>Transaction Details</th><th>Purchased (Credit)</th><th>Paid/Adjusted (Debit)</th><th>Payable Balance</th></tr></thead><tbody>${rowsHtml}</tbody></table>
+                        <h3>Outstanding Payable Balance: Rs. ${balance.toLocaleString()}</h3>
+                        <div class="no-print" style="text-align:right;">
+                            <button onclick="sendVendorLedgerWhatsApp(${vend.id})" class="btn-action btn-wa">Send via WhatsApp</button>
+                            <button onclick="window.print()" class="btn-action btn-print">Print Statement</button>
+                            <button onclick="closeModal()" class="btn-action btn-del">Close</button>
+                        </div>`;
+                    openModal(html);
+                };
+            };
+        };
+    };
+}
+
+function sendVendorLedgerWhatsApp(vendId) {
+    tx("vendors").get(vendId).onsuccess = (e) => {
+        const vend = e.target.result;
+        tx("purchases").getAll().onsuccess = (pe) => {
+            const purchases = pe.target.result.filter(p => p.vendorId == vendId);
+            tx("vend_payments").getAll().onsuccess = (vpe) => {
+                const payments = vpe.target.result.filter(p => p.vendorId == vendId);
+                tx("pur_returns").getAll().onsuccess = (pre) => {
+                    const returns = pre.target.result.filter(r => r.vendorId == vendId);
+
+                    const totalBilled = purchases.reduce((a,p) => a + (p.qty * p.unitCost), 0);
+                    const paidAtPurchase = purchases.reduce((a,p) => a + p.paid, 0);
+                    const directPaid = payments.reduce((a,p) => a + p.amount, 0);
+                    const totalReturned = returns.reduce((a,r) => a + (r.qty * r.unitCost), 0);
+                    const payable = totalBilled - (paidAtPurchase + directPaid) - totalReturned;
+
+                    const text = `*ALWANIS STORE - Vendor Ledger Statement*\nVendor: ${vend.name}\nTotal Purchases: Rs. ${totalBilled}\nTotal Paid Out: Rs. ${paidAtPurchase + directPaid}\nReturns Deduction: Rs. ${totalReturned}\n*Net Balance Payable: Rs. ${payable}*`;
+                    const cleanPhone = vend.phone.replace(/[^0-9]/g, '');
+                    window.open(`https://wa.me/${cleanPhone}?text=${encodeURIComponent(text)}`, '_blank');
+                };
+            };
+        };
+    };
+}
+
+function editVendor(id) {
+    tx("vendors").get(id).onsuccess = (e) => {
+        const v = e.target.result;
+        document.getElementById('edit-vend-id').value = v.id;
+        document.getElementById('vend-name').value = v.name;
+        document.getElementById('vend-phone').value = v.phone;
+    };
+}
+
+// EXPENSES MODULE
+document.getElementById('form-expense').onsubmit = function(e) {
+    e.preventDefault();
+    const id = document.getElementById('edit-exp-id').value;
+    const exp = { date: new Date().toISOString(), title: document.getElementById('exp-title').value, cat: document.getElementById('exp-cat').value, amount: parseFloat(document.getElementById('exp-amount').value) };
+    if (id) exp.id = parseInt(id);
+    tx("expenses", "readwrite").put(exp).onsuccess = () => { this.reset(); document.getElementById('edit-exp-id').value = ''; refreshAllData(); };
+};
+
+function loadExpenses() {
+    tx("expenses").getAll().onsuccess = (e) => {
+        const tbody = document.querySelector('#table-expenses tbody');
+        tbody.innerHTML = '';
+        e.target.result.reverse().forEach(x => {
+            tbody.innerHTML += `<tr><td>${new Date(x.date).toLocaleDateString()}</td><td>${x.title}</td><td>${x.cat}</td><td>Rs. ${x.amount.toLocaleString()}</td><td><button onclick="deleteRecord('expenses', ${x.id})" class="btn-action btn-del">Del</button></td></tr>`;
+        });
+    };
+}
+
+// GENERAL UTILITIES
+function deleteRecord(store, key) { if (confirm("Are you sure you want to delete this record?")) { tx(store, "readwrite").delete(key).onsuccess = () => refreshAllData(); } }
+function openModal(html) { document.getElementById('modal-content').innerHTML = html; document.getElementById('modal').style.display = 'flex'; }
+function closeModal() { document.getElementById('modal').style.display = 'none'; }
+
+// DASHBOARD CALCULATIONS
+function calculateDashboard() {
+    const now = new Date();
+    const todayStr = now.toDateString();
+    const sevenDaysAgo = new Date(); sevenDaysAgo.setDate(now.getDate() - 7);
+
+    tx("items").getAll().onsuccess = (e) => {
+        const items = e.target.result;
+        document.getElementById('dash-stock-val').innerText = `Rs. ${items.reduce((acc, i) => acc + (i.qty * i.cost), 0).toLocaleString()}`;
+        document.getElementById('rpt-total-skus').innerText = items.length;
+        document.getElementById('rpt-total-units').innerText = items.reduce((acc, i) => acc + i.qty, 0);
+        document.getElementById('rpt-low-stock').innerText = items.filter(i => i.qty < 5).length;
+    };
+
+    tx("sales").getAll().onsuccess = (se) => {
+        const sales = se.target.result;
+        tx("sales_returns").getAll().onsuccess = (re) => {
+            document.getElementById('rpt-total-returns').innerText = re.target.result.length;
+            tx("pur_returns").getAll().onsuccess = (pre) => {
+                document.getElementById('rpt-pur-returns').innerText = pre.target.result.length;
+
+                let dailySale = 0, weeklySale = 0, totalRev = 0, totalCOGS = 0, weeklyCOGS = 0;
+
+                sales.forEach(s => {
+                    const sDate = new Date(s.date);
+                    const bill = s.totalBill || (s.qty * s.unitPrice);
+                    let cogs = 0;
+                    if (s.items) {
+                        cogs = s.items.reduce((acc, i) => acc + (i.qty * i.unitCost), 0);
+                    } else {
+                        cogs = s.qty * (s.unitCost || 0);
+                    }
+
+                    totalRev += bill; totalCOGS += cogs;
+                    if (sDate.toDateString() === todayStr) dailySale += bill;
+                    if (sDate >= sevenDaysAgo) { weeklySale += bill; weeklyCOGS += cogs; }
+                });
+
+                document.getElementById('dash-daily-sale').innerText = `Rs. ${dailySale.toLocaleString()}`;
+                document.getElementById('dash-weekly-sale').innerText = `Rs. ${weeklySale.toLocaleString()}`;
+                document.getElementById('pnl-revenue').innerText = `Rs. ${totalRev.toLocaleString()}`;
+                document.getElementById('pnl-cogs').innerText = `Rs. ${totalCOGS.toLocaleString()}`;
+                document.getElementById('pnl-gross').innerText = `Rs. ${(totalRev - totalCOGS).toLocaleString()}`;
+
+                tx("expenses").getAll().onsuccess = (ee) => {
+                    const expenses = ee.target.result;
+                    const totalExp = expenses.reduce((a, x) => a + x.amount, 0);
+                    const weeklyExp = expenses.filter(x => new Date(x.date) >= sevenDaysAgo).reduce((a, x) => a + x.amount, 0);
+
+                    document.getElementById('dash-weekly-exp').innerText = `Rs. ${weeklyExp.toLocaleString()}`;
+                    const weeklyNet = (weeklySale - weeklyCOGS) - weeklyExp;
+                    document.getElementById('dash-weekly-profit').innerText = `Rs. ${weeklyNet.toLocaleString()}`;
+                    document.getElementById('dash-weekly-profit').style.color = weeklyNet >= 0 ? '#16a34a' : '#dc2626';
+
+                    document.getElementById('pnl-expenses').innerText = `Rs. ${totalExp.toLocaleString()}`;
+                    document.getElementById('pnl-net').innerHTML = `<strong>Rs. ${(totalRev - totalCOGS - totalExp).toLocaleString()}</strong>`;
+                };
+            };
+        };
+    };
+
+    tx("sales").getAll().onsuccess = (se) => {
+        tx("cust_payments").getAll().onsuccess = (cpe) => {
+            tx("sales_returns").getAll().onsuccess = (re) => {
+                const billed = se.target.result.reduce((a,s) => a + (s.totalBill || (s.qty * s.unitPrice)), 0);
+                const paid = se.target.result.reduce((a,s) => a + s.paid, 0) + cpe.target.result.reduce((a,p) => a + p.amount, 0);
+                const returned = re.target.result.reduce((a,r) => a + (r.qty * r.unitPrice), 0);
+                document.getElementById('dash-total-recv').innerText = `Rs. ${(billed - paid - returned).toLocaleString()}`;
+            };
+        };
+    };
+
+    tx("purchases").getAll().onsuccess = (pe) => {
+        tx("vend_payments").getAll().onsuccess = (vpe) => {
+            tx("pur_returns").getAll().onsuccess = (pre) => {
+                const billed = pe.target.result.reduce((a,p) => a + (p.qty * p.unitCost), 0);
+                const paid = pe.target.result.reduce((a,p) => a + p.paid, 0) + vpe.target.result.reduce((a,p) => a + p.amount, 0);
+                const returned = pre.target.result.reduce((a,r) => a + (r.qty * r.unitCost), 0);
+                document.getElementById('dash-total-pay').innerText = `Rs. ${(billed - paid - returned).toLocaleString()}`;
+            };
+        };
+    };
+}
+
+// MASTER CSV REPORT DOWNLOAD SYSTEM
+function triggerDownload(filename, csvContent) {
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement("a");
+    const url = URL.createObjectURL(blob);
+    link.setAttribute("href", url);
+    link.setAttribute("download", filename);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+}
+
+function downloadReport(period) {
+    const now = new Date();
+    const todayStr = now.toDateString();
+    let startDate = new Date();
+    
+    if (period === 'weekly') startDate.setDate(now.getDate() - 7);
+    else if (period === 'monthly') startDate.setDate(now.getDate() - 30);
+    else startDate = now;
+
+    let csv = `ALWANIS STORE - MASTER ALL-IN-ONE SYSTEM REPORT\n`;
+    csv += `Report Period: ${period.toUpperCase()}\n\n`;
+
+    tx("items").getAll().onsuccess = (ie) => {
+        const items = ie.target.result;
+        csv += "=== SECTION 1: INVENTORY & STOCK VALUATION ===\n";
+        csv += "SKU,Name,Cost Price,Selling Price,In-Stock Qty,Stock Value (Cost)\n";
+        items.forEach(i => {
+            csv += `"${i.sku}","${i.name}",${i.cost},${i.price},${i.qty},${i.qty * i.cost}\n`;
+        });
+
+        tx("sales").getAll().onsuccess = (se) => {
+            const sales = se.target.result;
+            tx("purchases").getAll().onsuccess = (pe) => {
+                const purchases = pe.target.result;
+                tx("cust_payments").getAll().onsuccess = (cpe) => {
+                    const custPayments = cpe.target.result;
+                    tx("vend_payments").getAll().onsuccess = (vpe) => {
+                        const vendPayments = vpe.target.result;
+                        tx("expenses").getAll().onsuccess = (ee) => {
+                            const expenses = ee.target.result;
+
+                            csv += "\n=== SECTION 2: SALES TRANSACTIONS ===\n";
+                            csv += "Inv ID,Date,Customer ID,Items Purchased,Discount,Total Bill,Amount Paid\n";
+                            let periodRevenue = 0, periodCOGS = 0;
+
+                            sales.forEach(s => {
+                                const sDate = new Date(s.date);
+                                const valid = period === 'daily' ? (sDate.toDateString() === todayStr) : (sDate >= startDate);
+                                if (valid) {
+                                    const total = s.totalBill || (s.qty * s.unitPrice);
+                                    let cogs = s.items ? s.items.reduce((a,i) => a + (i.qty * i.unitCost), 0) : (s.qty * (s.unitCost || 0));
+                                    periodRevenue += total;
+                                    periodCOGS += cogs;
+                                    const itemsText = s.items ? s.items.map(i => `${i.sku} x${i.qty}`).join(' | ') : `${s.sku} x${s.qty}`;
+                                    csv += `#${s.id},${new Date(s.date).toLocaleDateString()},ID:${s.customerId},"${itemsText}",${s.discount || 0},${total},${s.paid}\n`;
+                                }
+                            });
+
+                            csv += "\n=== SECTION 3: PURCHASES & SUPPLIER LOGS ===\n";
+                            csv += "PO ID,Date,Vendor ID,SKU,Qty,Total Cost,Amount Paid\n";
+                            purchases.forEach(p => {
+                                const pDate = new Date(p.date);
+                                const valid = period === 'daily' ? (pDate.toDateString() === todayStr) : (pDate >= startDate);
+                                if (valid) {
+                                    csv += `#${p.id},${new Date(p.date).toLocaleDateString()},ID:${p.vendorId},"${p.sku}",${p.qty},${p.qty * p.unitCost},${p.paid}\n`;
+                                }
+                            });
+
+                            csv += "\n=== SECTION 4: CUSTOMER PAYMENTS RECEIVED ===\n";
+                            csv += "Payment ID,Date,Customer ID,Note,Amount\n";
+                            custPayments.forEach(cp => {
+                                const d = new Date(cp.date);
+                                const valid = period === 'daily' ? (d.toDateString() === todayStr) : (d >= startDate);
+                                if (valid) csv += `#${cp.id},${d.toLocaleDateString()},ID:${cp.customerId},"${cp.note}",${cp.amount}\n`;
+                            });
+
+                            csv += "\n=== SECTION 5: VENDOR PAYMENTS OUT ===\n";
+                            csv += "Payment ID,Date,Vendor ID,Note,Amount\n";
+                            vendPayments.forEach(vp => {
+                                const d = new Date(vp.date);
+                                const valid = period === 'daily' ? (d.toDateString() === todayStr) : (d >= startDate);
+                                if (valid) csv += `#${vp.id},${d.toLocaleDateString()},ID:${vp.vendorId},"${vp.note}",${vp.amount}\n`;
+                            });
+
+                            csv += "\n=== SECTION 6: OPERATING EXPENSES ===\n";
+                            csv += "Expense ID,Date,Category,Description,Amount\n";
+                            let periodExpenses = 0;
+                            expenses.forEach(x => {
+                                const xDate = new Date(x.date);
+                                const valid = period === 'daily' ? (xDate.toDateString() === todayStr) : (xDate >= startDate);
+                                if (valid) {
+                                    periodExpenses += x.amount;
+                                    csv += `#${x.id},${new Date(x.date).toLocaleDateString()},"${x.cat}","${x.title}",${x.amount}\n`;
+                                }
+                            });
+
+                            csv += "\n=== SECTION 7: FINANCIAL PROFIT & LOSS SUMMARY ===\n";
+                            csv += "Metric,Amount (PKR)\n";
+                            csv += `Total Sales Revenue,${periodRevenue}\n`;
+                            csv += `Cost of Goods Sold (COGS),${periodCOGS}\n`;
+                            csv += `Gross Profit,${periodRevenue - periodCOGS}\n`;
+                            csv += `Total Expenses,${periodExpenses}\n`;
+                            csv += `NET PROFIT,${periodRevenue - periodCOGS - periodExpenses}\n`;
+
+                            triggerDownload(`AlwanisStore_Master_${period}_Report.csv`, csv);
+                        };
+                    };
+                };
+            };
+        };
+    };
+}
+</script>
+</body>
+</html>
